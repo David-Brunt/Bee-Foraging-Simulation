@@ -1,5 +1,5 @@
 import stdio
-import stdarray
+import math
 from compass import Compass
 from handin1api import *
 
@@ -278,6 +278,46 @@ def read_map():
             
 
 def test_compass(row, col, speed, map_size, iterations):
-    # TODO: Remove 'pass' statement and implement function.
-    pass
 
+    c = Compass(row, col, speed)
+
+    stdio.writeln(str(row) + ", " + str(col))
+
+    for i in range(iterations):
+        t = c.get_next_trajectory()
+        magnitude = t.get_distance()
+        direction = int(t.get_direction_in_degrees())
+        
+        if direction == 0:
+            col += magnitude
+            stdio.writeln(str(row) + ", " + str(col))
+        elif direction == 45:
+            component = round(round(math.sqrt((magnitude**2)/2)))
+            row += component
+            col += component
+            stdio.writeln(str(row) + ", " + str(col))
+        elif direction == 90:
+            row += magnitude
+            stdio.writeln(str(row) + ", " + str(col))
+        elif direction == 135:
+            component = round(math.sqrt((magnitude**2)/2))
+            row += component
+            col -= component
+            stdio.writeln(str(row) + ", " + str(col))
+        elif direction == 180:
+            col -= magnitude
+            stdio.writeln(str(row) + ", " + str(col))
+        elif direction == 225:
+            component = round(math.sqrt((magnitude**2)/2))
+            row -= component
+            col -= component
+            stdio.writeln(str(row) + ", " + str(col))
+        elif direction == 270:
+            row -= magnitude
+            stdio.writeln(str(row) + ", " + str(col))
+        elif direction == 315:
+            component = round(math.sqrt((magnitude**2)/2))
+            row -= component
+            col += component
+            stdio.writeln(str(row) + ", " + str(col))
+       
