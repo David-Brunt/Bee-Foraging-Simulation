@@ -286,38 +286,22 @@ def test_compass(row, col, speed, map_size, iterations):
     for i in range(iterations):
         t = c.get_next_trajectory()
         magnitude = t.get_distance()
-        direction = int(t.get_direction_in_degrees())
+        direction = t.get_direction_in_radians()
         
-        if direction == 0:
-            col += magnitude
-            stdio.writeln(str(row) + ", " + str(col))
-        elif direction == 45:
-            component = round(round(math.sqrt((magnitude**2)/2)))
-            row += component
-            col += component
-            stdio.writeln(str(row) + ", " + str(col))
-        elif direction == 90:
-            row += magnitude
-            stdio.writeln(str(row) + ", " + str(col))
-        elif direction == 135:
-            component = round(math.sqrt((magnitude**2)/2))
-            row += component
-            col -= component
-            stdio.writeln(str(row) + ", " + str(col))
-        elif direction == 180:
-            col -= magnitude
-            stdio.writeln(str(row) + ", " + str(col))
-        elif direction == 225:
-            component = round(math.sqrt((magnitude**2)/2))
-            row -= component
-            col -= component
-            stdio.writeln(str(row) + ", " + str(col))
-        elif direction == 270:
-            row -= magnitude
-            stdio.writeln(str(row) + ", " + str(col))
-        elif direction == 315:
-            component = round(math.sqrt((magnitude**2)/2))
-            row -= component
-            col += component
-            stdio.writeln(str(row) + ", " + str(col))
-       
+        
+        row += round(magnitude*math.sin(direction))
+        col += round(magnitude*math.cos(direction))
+        
+
+        if row > map_size-1:
+            row = map_size-1
+        elif row < 0:
+            row = 0
+
+        if col > map_size-1:
+            col = map_size-1
+        elif col < 0:
+            col = 0
+
+        stdio.writeln(str(row) + ", " + str(col))
+   
