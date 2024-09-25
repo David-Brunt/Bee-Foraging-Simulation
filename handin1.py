@@ -74,7 +74,7 @@ def read_map():
     
         x = int(object_info[1])
 
-        if not (-1 < x < board_size - 1):
+        if not (-1 < x < board_size):
             stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
             return  
 
@@ -84,7 +84,7 @@ def read_map():
     
         y = int(object_info[2])
 
-        if not (-1 < y < board_size - 1):
+        if not (-1 < y < board_size):
             stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
             return  
 
@@ -130,7 +130,7 @@ def read_map():
                         return
 
                     try: p = Pollen(float(p_info[0])) 
-                    except ValueError:
+                    except IndexError:
                         stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
                         return
                       
@@ -286,12 +286,31 @@ def test_compass(row, col, speed, map_size, iterations):
     for i in range(iterations):
         t = c.get_next_trajectory()
         magnitude = t.get_distance()
-        direction = t.get_direction_in_radians()
-        
-        
-        row += round(magnitude*math.sin(direction))
-        col += round(magnitude*math.cos(direction))
-        
+        direction = t.get_direction_in_degrees()
+
+        stdio.writeln(magnitude)
+        stdio.writeln(direction)
+
+        if direction == 0.0:
+            col += magnitude
+        elif direction == 45.0:
+            row += magnitude
+            col += magnitude
+        elif direction == 90.0:
+            row += magnitude
+        elif direction == 135.0:
+            row += magnitude
+            col -= magnitude
+        elif direction == 180.0:
+            col -= magnitude
+        elif direction == 225.0:
+            row -= magnitude
+            col -= magnitude
+        elif direction == 270.0:
+            row -= magnitude
+        elif direction == 315.0:
+            row -= magnitude
+            col += magnitude
 
         if row > map_size-1:
             row = map_size-1
@@ -304,4 +323,3 @@ def test_compass(row, col, speed, map_size, iterations):
             col = 0
 
         stdio.writeln(str(row) + ", " + str(col))
-   
