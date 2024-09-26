@@ -455,7 +455,6 @@ def main():
 
         for beehive in m.beehives:
             all_pollen_collected.extend(beehive.pollen)
-        print(all_pollen_collected)
         
         if all_pollen_collected:
             if pollen_action == "max":
