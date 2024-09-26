@@ -1,5 +1,4 @@
 import stdio
-import math
 from compass import Compass
 from handin1api import *
 
@@ -27,6 +26,10 @@ def read_map():
         return
     
     if not (config_line[1]).isdigit():
+        stdio.writeln("ERROR: Invalid configuration line")
+        return
+    
+    if config_line[1] < 0:
         stdio.writeln("ERROR: Invalid configuration line")
         return
     
