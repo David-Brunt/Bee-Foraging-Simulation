@@ -29,11 +29,15 @@ def read_map():
         stdio.writeln("ERROR: Invalid configuration line")
         return
     
-    if config_line[1] < 0:
+    if not (config_line[1]).isdigit():
         stdio.writeln("ERROR: Invalid configuration line")
-        return
-    
+        exit()
+
     iterations = int(config_line[1])
+    
+    if iterations < 0:
+        stdio.writeln("ERROR: Invalid configuration line")
+        exit()
 
     pollen_type = config_line[2] 
 
@@ -290,9 +294,6 @@ def test_compass(row, col, speed, map_size, iterations):
         t = c.get_next_trajectory()
         magnitude = t.get_distance()
         direction = t.get_direction_in_degrees()
-
-        stdio.writeln(magnitude)
-        stdio.writeln(direction)
 
         if direction == 0.0:
             col += magnitude
