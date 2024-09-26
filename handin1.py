@@ -34,10 +34,6 @@ def read_map():
         exit()
 
     iterations = int(config_line[1])
-    
-    if iterations < 0:
-        stdio.writeln("ERROR: Invalid configuration line")
-        exit()
 
     pollen_type = config_line[2] 
 
@@ -137,7 +133,7 @@ def read_map():
                         return
 
                     try: p = Pollen(float(p_info[0])) 
-                    except IndexError:
+                    except ValueError:
                         stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
                         return
                       

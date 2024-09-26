@@ -7,3 +7,6 @@ class Bee:
         self._speed = speed
         self._perception = perception
         self._compass = Compass(row, col, speed)
+        self.dest_row = None
+        self.dest_col = None
+        self.pollen = None 
