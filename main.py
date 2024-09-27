@@ -7,10 +7,6 @@ from beehive import BeeHive
 from bee import Bee
 from flower import Flower
 
-   
-# Global variable
-iterations = 0
-    
 def print_map(map):
     """
     Prints the given map out to standard output in the format specified in
@@ -108,12 +104,8 @@ def move_bee(bee, map):
         # Determine the maximum possible diagonal moves we can make
         diag_moves = min(abs(row_diff), abs(col_diff))
     
-        """
+        
         # Determine the direction of diagonal move (normalized to 1, -1, or 0)
-        row_step = 1 if row_diff > 0 else -1 if row_diff < 0 else 0
-        col_step = 1 if col_diff > 0 else -1 if col_diff < 0 else 0
-        """
-
         if row_diff > 0:
             row_step = 1
         elif row_diff < 0:
@@ -291,7 +283,6 @@ def main():
             stdio.writeln("ERROR: Invalid configuration line")
             exit()
 
-        global iterations
         iterations = int(config_line[1])
         
         if iterations < 0:
