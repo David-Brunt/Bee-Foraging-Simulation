@@ -34,6 +34,7 @@ class DesertBee:
         self.dest_row = None
         self.dest_col = None
         self.pollen = None 
+        self.path = []
 
 class Wasp:
     def __init__(self, row, col, speed):

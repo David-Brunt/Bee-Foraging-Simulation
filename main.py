@@ -549,7 +549,6 @@ def simulation(map, iterations):
                             move_scout(bee, honeybeehive, map)
 
 
-
         #actions
 
         # checks if bee has landed on wasp or wasp hive and removes bee from game
@@ -607,8 +606,8 @@ def simulation(map, iterations):
         for location in all_bee_locations:
             if location in all_location_count_dict:
                 all_location_count_dict[location] += 1 # increment the count
-        else:
-            all_location_count_dict[location] = 1 # start new counter
+            else:
+                all_location_count_dict[location] = 1 # start new counter
 
         # seperate locations with one bee from locations with mulitple bees
         repeated_locations = {key: value for key, value in all_location_count_dict.items() if value > 1}
