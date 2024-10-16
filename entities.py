@@ -25,7 +25,7 @@ class HoneyBee:
         self.randomsearches = 5
 
 class DesertBee:
-    def __init__(self, row, col, speed, perception):
+    def __init__(self, row, col, speed, perception, hive_row, hive_col):
         self.row = row
         self.col = col
         self._speed = speed
@@ -34,7 +34,9 @@ class DesertBee:
         self.dest_row = None
         self.dest_col = None
         self.pollen = None 
-        self.path = []
+        self.path = [(hive_col, hive_row)]
+        self.current_position_path = [(hive_col, hive_row)]
+        self.following_path = False
 
 class Wasp:
     def __init__(self, row, col, speed):
