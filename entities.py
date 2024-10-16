@@ -21,6 +21,8 @@ class HoneyBee:
         self.dest_row = None
         self.dest_col = None
         self.pollen = None 
+        self.randomsearch = False
+        self.randomsearches = 5
 
 class DesertBee:
     def __init__(self, row, col, speed, perception):

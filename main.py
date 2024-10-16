@@ -19,6 +19,11 @@ def print_map(map):
 
     map_array = stdarray.create2D(row_max, col_max, "")
 
+    for wasphive in map.wasphives:
+        for wasp in wasphive.wasps:
+            map_array[wasp.row][wasp.col] = "w"
+        map_array[wasphive._row][wasphive._col] = "W"
+
     for beehive in map.beehives:
         for bee in beehive.bees:
             map_array[bee.row][bee.col] = "b"
@@ -40,15 +45,9 @@ def print_map(map):
             if map_array[desertbee.row][desertbee.col] in ["b", "s", "f"]:
                 map_array[honeybee.row][honeybee.col] = "m"
             elif map_array[desertbee.row][desertbee.col] != "m":
-                map_array[honeybee.row][honeybee.col] = "d"
-        map_array[honeybeehive._row][honeybeehive._col] = "D"
-    
-    for wasphive in map.wasphives:
-        for wasp in wasphive.wasps:
-            map_array[wasp.row][wasp.col] = "w"
-        map_array[wasphive._row][wasphive._col] = "W"
+                map_array[desertbee.row][desertbee.col] = "d"
+        map_array[desertbeehive._row][desertbeehive._col] = "D"
                 
-
     for flower in map.flowers:
         map_array[flower._row][flower._col] = "F"
 
@@ -176,6 +175,226 @@ def move_bee(bee, map):
 
         bee.row = new_row
         bee.col = new_col
+    
+def move_scout(honeybee, home_hive, map):
+    map_size = map._size
+    c = honeybee._compass
+    row = honeybee.row
+    col = honeybee.col
+
+    t = c.get_next_trajectory()
+    magnitude = t.get_distance()
+    direction = t.get_direction_in_degrees()
+    
+    if (honeybee.dest_row == None): 
+        if direction == 0.0:
+            col += magnitude
+        elif direction == 45.0:
+            row += magnitude
+            col += magnitude
+        elif direction == 90.0:
+            row += magnitude
+        elif direction == 135.0:
+            row += magnitude
+            col -= magnitude
+        elif direction == 180.0:
+            col -= magnitude
+        elif direction == 225.0:
+            row -= magnitude
+            col -= magnitude
+        elif direction == 270.0:
+            row -= magnitude
+        elif direction == 315.0:
+            row -= magnitude
+            col += magnitude
+
+        if row > map_size-1:
+            row = map_size-1
+        elif row < 0:
+            row = 0
+
+        if col > map_size-1:
+            col = map_size-1
+        elif col < 0:
+            col = 0
+
+        honeybee.row = row 
+        honeybee.col = col 
+
+    else:
+        # Calculate the row and column differences
+        dest_row = home_hive._row
+        dest_col = home_hive._col
+
+        row_diff = dest_row - row
+        col_diff = dest_col - col
+    
+        # Determine the maximum possible diagonal moves we can make
+        diag_moves = min(abs(row_diff), abs(col_diff))
+    
+        
+        # Determine the direction of diagonal move (normalized to 1, -1, or 0)
+        if row_diff > 0:
+            row_step = 1
+        elif row_diff < 0:
+            row_step = -1
+        else:
+            row_step = 0
+
+        if col_diff > 0:
+            col_step = 1
+        elif col_diff < 0:
+            col_step = -1
+        else:
+            col_step = 0
+
+        # Apply diagonal moves first
+        if diag_moves >= magnitude:
+            # If we can make all moves diagonally
+            new_row = row + row_step * magnitude
+            new_col = col + col_step * magnitude
+        else:
+            # Make diagonal moves and then finish with straight moves
+            new_row = row + row_step * diag_moves
+            new_col = col + col_step * diag_moves
+            
+            remaining_moves = magnitude - diag_moves
+            
+            # Determine if we move vertically or horizontally after diagonal moves
+            if abs(row_diff) > abs(col_diff):
+                # Move vertically if we still have row difference left
+                new_row += row_step * remaining_moves
+            else:
+                # Move horizontally if we still have column difference left
+                new_col += col_step * remaining_moves
+        
+        if new_row > map_size-1:
+            new_row = map_size-1
+        elif new_row < 0:
+            new_row = 0
+
+        if new_col > map_size-1:
+            new_col = map_size-1
+        elif new_col < 0:
+            new_col = 0
+
+        honeybee.row = new_row
+        honeybee.col = new_col
+
+def move_forager(honeybee, home_hive, map):
+    map_size = map._size
+    c = honeybee._compass
+    row = honeybee.row
+    col = honeybee.col
+
+    t = c.get_next_trajectory()
+    magnitude = t.get_distance()
+    direction = t.get_direction_in_degrees()
+    
+    if honeybee.randomsearch == True: 
+        if (honeybee.randomsearches > 0):
+            if (honeybee.dest_row == None):
+                if direction == 0.0:
+                    col += magnitude
+                elif direction == 45.0:
+                    row += magnitude
+                    col += magnitude
+                elif direction == 90.0:
+                    row += magnitude
+                elif direction == 135.0:
+                    row += magnitude
+                    col -= magnitude
+                elif direction == 180.0:
+                    col -= magnitude
+                elif direction == 225.0:
+                    row -= magnitude
+                    col -= magnitude
+                elif direction == 270.0:
+                    row -= magnitude
+                elif direction == 315.0:
+                    row -= magnitude
+                    col += magnitude
+
+                if row > map_size-1:
+                    row = map_size-1
+                elif row < 0:
+                    row = 0
+
+                if col > map_size-1:
+                    col = map_size-1
+                elif col < 0:
+                    col = 0
+
+                honeybee.row = row 
+                honeybee.col = col 
+            honeybee.randomsearches -= 1 
+        else: 
+            honeybee.randomsearch = False
+            honeybee.randomsearches = 5
+            honeybee.dest_row = home_hive._row
+            honeybee.dest_col = home_hive._row
+
+
+    if honeybee.dest_row != None:
+        # Calculate the row and column differences
+        dest_row = honeybee.dest_row
+        dest_col = honeybee.dest_col
+
+        row_diff = dest_row - row
+        col_diff = dest_col - col
+    
+        # Determine the maximum possible diagonal moves we can make
+        diag_moves = min(abs(row_diff), abs(col_diff))
+    
+        
+        # Determine the direction of diagonal move (normalized to 1, -1, or 0)
+        if row_diff > 0:
+            row_step = 1
+        elif row_diff < 0:
+            row_step = -1
+        else:
+            row_step = 0
+
+        if col_diff > 0:
+            col_step = 1
+        elif col_diff < 0:
+            col_step = -1
+        else:
+            col_step = 0
+
+        # Apply diagonal moves first
+        if diag_moves >= magnitude:
+            # If we can make all moves diagonally
+            new_row = row + row_step * magnitude
+            new_col = col + col_step * magnitude
+        else:
+            # Make diagonal moves and then finish with straight moves
+            new_row = row + row_step * diag_moves
+            new_col = col + col_step * diag_moves
+            
+            remaining_moves = magnitude - diag_moves
+            
+            # Determine if we move vertically or horizontally after diagonal moves
+            if abs(row_diff) > abs(col_diff):
+                # Move vertically if we still have row difference left
+                new_row += row_step * remaining_moves
+            else:
+                # Move horizontally if we still have column difference left
+                new_col += col_step * remaining_moves
+        
+        if new_row > map_size-1:
+            new_row = map_size-1
+        elif new_row < 0:
+            new_row = 0
+
+        if new_col > map_size-1:
+            new_col = map_size-1
+        elif new_col < 0:
+            new_col = 0
+
+        honeybee.row = new_row
+        honeybee.col = new_col
+
 
 def move_wasp(wasp, map):
     map_size = map._size
@@ -222,9 +441,7 @@ def move_wasp(wasp, map):
     wasp.col = col 
 
 
-def determine_perception_range(bee, perception, map):
-    current_row = bee.row
-    current_col = bee.col
+def determine_perception_range(current_row, current_col, perception, map): 
     map_size = map._size
 
     # List to store all map positions in perception range
@@ -242,6 +459,7 @@ def determine_perception_range(bee, perception, map):
     
 def simulation(map, iterations): 
     for i in range(iterations):
+
         #bee movement
         for beehive in map.beehives:
                 for bee in beehive.bees:
@@ -251,8 +469,8 @@ def simulation(map, iterations):
                         move_bee(bee, map)
                     else: 
                         destination_flower = None
-                        for p in range(bee._perception, -1, -1):
-                            perception_range = determine_perception_range(bee, p, map)
+                        for p in range(bee._perception, 0, -1):
+                            perception_range = determine_perception_range(bee.row, bee.col, p, map)
                             valid_flowers_in_range = []
                             for flower in map.flowers:
                                 if ((flower._row, flower._col) in perception_range) and flower.granules:
@@ -270,10 +488,67 @@ def simulation(map, iterations):
                             bee.dest_col = None
                             move_bee(bee, map)
         
-        #wasp movement
+        # wasp movement
         for wasphive in map.wasphives:
                 for wasp in wasphive.wasps:
-                    move_wasp(wasp, wasp)
+                    move_wasp(wasp, map)
+
+        # honey bee movement
+        for honeybeehive in map.honeybeehives:
+            for honeybee in honeybeehive.honeybees:
+                if honeybee._compass.is_scout():
+                    if honeybee.dest_row != None: # move to hive
+                        move_scout(honeybee, honeybeehive, map)
+                    else:
+                        #checks if scout sees flower in its perception range
+                        scouted_flower = None
+                        for p in range(honeybee._perception, 0, -1):
+                            perception_range = determine_perception_range(honeybee.row, honeybee.col, p, map)
+                            valid_flowers_in_range = []
+                            for flower in map.flowers:
+                                if ((flower._row, flower._col) in perception_range) and flower.granules:
+                                    valid_flowers_in_range.append(flower)
+                            if valid_flowers_in_range:
+                                # sort blocks based on bottom-most preference first, then left-most preference
+                                sorted_valid_flowers_in_range = sorted(valid_flowers_in_range, key=lambda valid_flower_in_range: (valid_flower_in_range._row, valid_flower_in_range._col))
+                                scouted_flower = sorted_valid_flowers_in_range[0]
+                        
+                        if scouted_flower != None: # store flower location and move back to hive
+                            honeybee.dest_row = scouted_flower._row
+                            honeybee.dest_col = scouted_flower._col
+                            move_scout(honeybee, honeybeehive, map)
+                            honeybee.dest_row = None
+                            honeybee.dest_col = None
+                        else: #else move randomly
+                            move_scout(honeybee, honeybeehive, map)
+                else:
+                    if honeybee.dest_row != None:
+                        honeybee.dest_row = honeybeehive._row
+                        honeybee.dest_col = honeybeehive._col
+                        move_forager(honeybee, honeybeehive, map)
+                    elif honeybee.randomsearch == True:
+                        scouted_flower = None
+                        for p in range(honeybee._perception, 0, -1):
+                            perception_range = determine_perception_range(honeybee.row, honeybee.col, p, map)
+                            valid_flowers_in_range = []
+                            for flower in map.flowers:
+                                if ((flower._row, flower._col) in perception_range) and flower.granules:
+                                    valid_flowers_in_range.append(flower)
+                            if valid_flowers_in_range:
+                                # sort blocks based on bottom-most preference first, then left-most preference
+                                sorted_valid_flowers_in_range = sorted(valid_flowers_in_range, key=lambda valid_flower_in_range: (valid_flower_in_range._row, valid_flower_in_range._col))
+                                scouted_flower = sorted_valid_flowers_in_range[0]
+                        
+                        if scouted_flower != None: # store flower location and move back to hive
+                            honeybee.dest_row = scouted_flower._row
+                            honeybee.dest_col = scouted_flower._col
+                            move_scout(honeybee, honeybeehive, map)
+                            honeybee.dest_row = None
+                            honeybee.dest_col = None
+                        else: #else move randomly
+                            move_scout(bee, honeybeehive, map)
+
+
 
         #actions
 
@@ -290,7 +565,7 @@ def simulation(map, iterations):
         for wasphive in map.wasphives:
             for wasp in wasphive.wasps:
                 for honeybeehive in map.honeybeehives:
-                    if not ((wasp.row == honeybeehive.row) and (wasp.col == honeybeehive.col)): # checks that wasp is not on a honey bee hive
+                    if not ((wasp.row == honeybeehive._row) and (wasp.col == honeybeehive._col)): # checks that wasp is not on a honey bee hive
                         for honeybee in honeybeehive.honeybees[:]: # loop through a copy to prevent skipping objects in the list after removing objects
                             if ((honeybee.row == wasp.row) and (honeybee.col == wasp.col)) or ((honeybee.row == wasphive._row) and (honeybee.col == wasphive._col)):
                                 honeybeehive.honeybees.remove(honeybee)
@@ -326,53 +601,109 @@ def simulation(map, iterations):
         all_bee_locations = bee_locations + honeybee_locations + desertbee_locations
 
         # dictionary to store count of all bees at each location that any bee occupy
-        location_count_dict = {}
+        all_location_count_dict = {}
 
         # counts the amount of bees at each location
         for location in all_bee_locations:
-            if location in location_count_dict:
-                location_count_dict[location] += 1 # increment the count
+            if location in all_location_count_dict:
+                all_location_count_dict[location] += 1 # increment the count
         else:
-            location_count_dict[location] = 1 # start new counter
+            all_location_count_dict[location] = 1 # start new counter
 
         # seperate locations with one bee from locations with mulitple bees
-        repeated_locations = {key: value for key, value in location_count_dict.items() if value > 1}
-        non_repeated_locations = [key for key, value in location_count_dict.items() if value == 1]
+        repeated_locations = {key: value for key, value in all_location_count_dict.items() if value > 1}
+        non_repeated_locations = [key for key, value in all_location_count_dict.items() if value == 1]
 
+        # pollen collection actions
         for flower in map.flowers:
             # checks if flower has mulitple bees on it
             for location, count in repeated_locations.items(): 
-                # checks if flower has enough granules for the amount of bees on it and if so distributes pollen to all of the bees
-                if (flower._row == location[0]) and (flower._col == location[1]) and (len(flower.granules) >= count): 
+                if (flower._row == location[0]) and (flower._col == location[1]):
+                    # as bees that already have pollen or are scouts do not fight for pollen we must remove them from consideration
+                    for beehive in map.beehives:
+                        for bee in beehive.bees:
+                            if (bee.row == location[0]) and (bee.col == location[1]) and (bee.pollen != None):
+                                count -= 1 
+                    for honeybeehive in map.honeybeehives:
+                        for honeybee in honeybeehive.honeybees:
+                            if (honeybee.row == location[0]) and (honeybee.col == location[1]) and ((honeybee._compass.is_scout()) or (honeybee.pollen != None)):
+                                count -= 1 
+                    for desertbeehive in map.desertbeehives:
+                        for desertbee in desertbeehive.desertbees:
+                            if (desertbee.row == location[0]) and (desertbee.col == location[1]) and (honeybee.pollen != None):
+                                count -= 1 
+
+                    # checks if bees are able to collect pollen
+                    if (len(flower.granules) >= count):
                         for beehive in map.beehives:
                             for bee in beehive.bees:
                                 if (bee.row == location[0]) and (bee.col == location[1]) and (bee.pollen == None):
-                                    bee.pollen = flower.granules.pop()
+                                    bee.pollen = flower.granules.pop() # distributes pollen
+
                         for honeybeehive in map.honeybeehives:
                             for honeybee in honeybeehive.honeybees:
                                 if (honeybee.row == location[0]) and (honeybee.col == location[1]) and (honeybee.pollen == None):
-                                    honeybee.pollen = flower.granules.pop()
+                                    #checks if honey bee on flower is a scout or forager and assigns pollen or stores the flower location accordingly
+                                    if not honeybee._compass.is_scout():
+                                        honeybee.pollen = flower.granules.pop() # distributes pollen
+                                        honeybee.dest_row = honeybeehive._row
+                                        honeybee.dest_col = honeybeehive._col
+                                    else: 
+                                        # stores location
+                                        honeybee.dest_row = location[0]
+                                        honeybee.dest_col = location[1]
+
                         for desertbeehive in map.desertbeehives:
                             for desertbee in desertbeehive.bees:
                                 if (desertbee.row == location[0]) and (desertbee.col == location[1]) and (desertbee.pollen == None):
-                                    desertbee.pollen = flower.granules.pop()
-            
+                                    desertbee.pollen = flower.granules.pop() # distributes pollen
+                    
+                    # if bees fight, scouts still store location and scouts continue searching
+                    else: 
+                        for honeybeehive in map.honeybeehives:
+                            for honeybee in honeybeehive.honeybees:
+                                if (honeybee.row == location[0]) and (honeybee.col == location[1]) and (honeybee.pollen == None):
+                                    # checks if honey bee on flower is a scout or forager and stores the flower location or starts random search (if it has not already begun) respectively
+                                    if honeybee._compass.is_scout():
+                                        honeybee.dest_row = location[0]
+                                        honeybee.dest_col = location[1] 
+                                    else:
+                                        # starts random search (if it has not already begun)
+                                        honeybee.dest_row = None
+                                        honeybee.dest_col = None
+                                        honeybee.randomsearch = True
+
             # checks if flower has a single bee on it
             for location in non_repeated_locations:
                 # checks if flower has at least one granule and and if so distributes pollen to the bees
-                if (flower._row == location[0]) and (flower._col == location[1]) and flower.granules: 
+                if (flower._row == location[0]) and (flower._col == location[1]): 
                     for beehive in map.beehives:
                         for bee in beehive.bees:
-                            if (bee.row == location[0]) and (bee.col == location[1]) and (bee.pollen == None):
+                            if (bee.row == location[0]) and (bee.col == location[1]) and (bee.pollen == None) and (flower.granules):
                                 bee.pollen =  flower.granules.pop()
-                for honeybeehive in map.honeybeehives:
-                            for honeybee in honeybeehive.honeybees:
-                                if (honeybee.row == location[0]) and (honeybee.col == location[1]) and (honeybee.pollen == None):
-                                    honeybee.pollen = flower.granules.pop()
-                for desertbeehive in map.desertbeehives:
-                            for desertbee in desertbeehive.bees:
-                                if (desertbee.row == location[0]) and (desertbee.col == location[1]) and (desertbee.pollen == None):
-                                    desertbee.pollen = flower.granules.pop()
+
+                    for honeybeehive in map.honeybeehives:
+                        for honeybee in honeybeehive.honeybees:
+                            if (honeybee.row == location[0]) and (honeybee.col == location[1]) and (honeybee.pollen == None):
+                                #checks if honey bee on flower is a scout or forager and assigns pollen or stores the flower location accordingly
+                                if (not honeybee._compass.is_scout()):
+                                    if flower.granules:
+                                        honeybee.pollen = flower.granules.pop() # distributes pollen
+                                        honeybee.dest_row = honeybeehive._row
+                                        honeybee.dest_col = honeybeehive._col
+                                    else:
+                                        # starts random search (if it has not already begun)
+                                        honeybee.dest_row = None
+                                        honeybee.dest_col = None
+                                        honeybee.randomsearch = True  
+                                elif (honeybee._compass.is_scout()) and (flower.granules):
+                                    honeybee.dest_row = location[0]
+                                    honeybee.dest_col = location[1]
+
+                    for desertbeehive in map.desertbeehives:
+                        for desertbee in desertbeehive.bees:
+                            if (desertbee.row == location[0]) and (desertbee.col == location[1]) and (desertbee.pollen == None) and (flower.granules):
+                                desertbee.pollen = flower.granules.pop()
         
         # checks if a bee with pollen has landed on its home hive
         for beehive in map.beehives:
@@ -380,13 +711,77 @@ def simulation(map, iterations):
                     if (bee.row == beehive._row) and (bee.col == beehive._col) and (bee.pollen != None):
                         beehive.pollen.append(bee.pollen)
                         bee.pollen = None 
-        
-        # checks if a forager bee with pollen or a scout bee has landed on its home hive              
+
+        # checks if a forager bee with pollen has landed on its hive
         for honeybeehive in map.honeybeehives:
-                for honeybee in honeybeehive.bees: 
-                    if (bee.row == beehive._row) and (bee.col == beehive._col) and (bee.pollen != None):
-                        beehive.pollen.append(bee.pollen)
-                        bee.pollen = None
+                for honeybee in honeybeehive.honeybees:
+                    if (honeybee.row == honeybeehive._row) and (honeybee.col == honeybeehive._col) and (honeybee.pollen != None):
+                        honeybeehive.pollen.append(honeybee.pollen)
+                        honeybee.pollen = None
+                        honeybee.dest_row = None
+                        honeybee.dest_col = None
+
+        # checks if a scout bee has landed on its home hive with location to a flower with pollen           
+        for honeybeehive in map.honeybeehives:
+            for honeybee in honeybeehive.honeybees:
+                scout_locations = []  # stores coordinates of all scount honey bees in hive
+                if honeybee._compass.is_scout():
+                    scout_locations.append((honeybee.row, honeybee.col))
+
+                scout_location_count_dict = {} # dictionary to store count of scount bees in hive at each location
+
+                # counts amount of scouts in hive at each location
+                for location in scout_locations:
+                    if location in scout_location_count_dict:
+                        scout_location_count_dict[location] += 1 # increment the count
+                else:
+                    scout_location_count_dict[location] = 1 # start new counter
+
+                scout_repeated_locations = [key for key, value in scout_location_count_dict.items() if value > 1] # list of locations with muliple scount bees in hive
+                scout_non_repeated_locations = [key for key, value in scout_location_count_dict.items() if value == 1] # list of locations with just one scount bees in hive
+
+            # determines closest flower scouted by by scout bees landing on hive, relays the location and resets the scout
+            for location in scout_repeated_locations: 
+                if (honeybeehive._row == location[0]) and (honeybeehive._col == location[1]):
+                    scouted_flowers = [] # list of all flowers locations scouted by scouts bees landing on honey bee hive
+                    
+                    for honeybee in honeybeehive.honeybees:
+                        if (honeybee.row == location[0]) and (honeybee.col == location[1]) and (honeybee._compass.is_scout()) and (honeybee.dest_row != None):
+                            scouted_flowers.append((honeybee.dest_row, honeybee.dest_col))
+            
+                for p in range(map.size, 0, -1):
+                    perception_range = determine_perception_range(beehive._row, beehive._col, p, map) # checks for scouted flowers in range(mapsize to 1) to find closest 
+
+                    valid_scouted_flowers = []
+                    for scouted_flower in scouted_flowers:
+                        if scouted_flower in perception_range:
+                            valid_scouted_flowers.append((scouted_flower[0], scouted_flower[1]))
+
+                    if valid_scouted_flowers:
+                        # Sort blocks based on bottom-most preference first, then left-most preference
+                        sorted_scouted_flowers = sorted(valid_scouted_flowers, key=lambda valid_scouted_flower: (valid_scouted_flower[0], valid_scouted_flower[1])) # sorts scouted closest scouted flowers accoriding to bottom-most and left-most flower
+                        closest_scouted_flower = sorted_scouted_flowers[0] 
+                
+                for honeybee in honeybeehive:
+                    if (honeybee.row == honeybeehive._row) and (honeybee.row == honeybeehive._col):
+                        if (honeybee._compass.is_scout()):
+                            honeybee.dest_row = None 
+                            honeybee.dest_col = None
+                        if (not honeybee._compass.is_scout()) and (honeybee.dest_row == None) and (honeybee.randomsearch == False):
+                            honeybee.dest_row = closest_scouted_flower[0]
+                            honeybee.dest_row = closest_scouted_flower[1]
+
+            # relays the location of the scouted flower and resets the scout
+            for location in scout_non_repeated_locations: 
+                if (honeybeehive._row == location[0]) and (honeybeehive._col == location[1]):
+                    for honeybee in honeybeehive.honeybees:
+                            if (honeybee.row == honeybeehive._row) and (honeybee.row == honeybeehive._col):
+                                if (honeybee._compass.is_scout()):
+                                    honeybee.dest_row = None 
+                                    honeybee.dest_col = None
+                                if (not honeybee._compass.is_scout()) and (honeybee.dest_row == None) and (honeybee.randomsearch == False):
+                                    honeybee.dest_row = closest_scouted_flower[0]
+                                    honeybee.dest_row = closest_scouted_flower[1]
 
         print_map(map)
     
