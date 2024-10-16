@@ -1,10 +1,9 @@
 import stdio
 import sys
 import stdarray
-from compass import Compass
 from map import Map 
-from beehive import BeeHive
-from bee import Bee
+from hives import BeeHive, DesertBeeHive, HoneyBeeHive, WaspHive
+from entities import Bee, HoneyBee, DesertBee, Wasp
 from flower import Flower
 
 def print_map(map):
@@ -24,6 +23,31 @@ def print_map(map):
         for bee in beehive.bees:
             map_array[bee.row][bee.col] = "b"
         map_array[beehive._row][beehive._col] = "B"
+
+    for honeybeehive in map.honeybeehives:
+        for honeybee in honeybeehive.honeybees:
+            if map_array[honeybee.row][honeybee.col] == "b":
+                map_array[honeybee.row][honeybee.col] = "m"
+            else:
+                if honeybee._compass.is_scout():
+                    map_array[honeybee.row][honeybee.col] = "s"
+                else:
+                    map_array[honeybee.row][honeybee.col] = "f"
+        map_array[honeybeehive._row][honeybeehive._col] = "H"
+    
+    for desertbeehive in map.desertbeehives:
+        for desertbee in desertbeehive.desertbees:
+            if map_array[desertbee.row][desertbee.col] in ["b", "s", "f"]:
+                map_array[honeybee.row][honeybee.col] = "m"
+            elif map_array[desertbee.row][desertbee.col] != "m":
+                map_array[honeybee.row][honeybee.col] = "d"
+        map_array[honeybeehive._row][honeybeehive._col] = "D"
+    
+    for wasphive in map.wasphives:
+        for wasp in wasphive.wasps:
+            map_array[wasp.row][wasp.col] = "w"
+        map_array[wasphive._row][wasphive._col] = "W"
+                
 
     for flower in map.flowers:
         map_array[flower._row][flower._col] = "F"
@@ -153,6 +177,51 @@ def move_bee(bee, map):
         bee.row = new_row
         bee.col = new_col
 
+def move_wasp(wasp, map):
+    map_size = map._size
+    c = wasp._compass
+    row = wasp.row
+    col = wasp.col
+
+    t = c.get_next_trajectory()
+    magnitude = t.get_distance()
+    direction = t.get_direction_in_degrees()
+    
+    if direction == 0.0:
+        col += magnitude
+    elif direction == 45.0:
+        row += magnitude
+        col += magnitude
+    elif direction == 90.0:
+        row += magnitude
+    elif direction == 135.0:
+        row += magnitude
+        col -= magnitude
+    elif direction == 180.0:
+        col -= magnitude
+    elif direction == 225.0:
+        row -= magnitude
+        col -= magnitude
+    elif direction == 270.0:
+        row -= magnitude
+    elif direction == 315.0:
+        row -= magnitude
+        col += magnitude
+
+    if row > map_size-1:
+        row = map_size-1
+    elif row < 0:
+        row = 0
+
+    if col > map_size-1:
+        col = map_size-1
+    elif col < 0:
+        col = 0
+
+    wasp.row = row 
+    wasp.col = col 
+
+
 def determine_perception_range(bee, perception, map):
     current_row = bee.row
     current_col = bee.col
@@ -173,7 +242,7 @@ def determine_perception_range(bee, perception, map):
     
 def simulation(map, iterations): 
     for i in range(iterations):
-        #bee movement decison
+        #bee movement
         for beehive in map.beehives:
                 for bee in beehive.bees:
                     if bee.pollen != None:
@@ -200,47 +269,125 @@ def simulation(map, iterations):
                             bee.dest_row = None
                             bee.dest_col = None
                             move_bee(bee, map)
+        
+        #wasp movement
+        for wasphive in map.wasphives:
+                for wasp in wasphive.wasps:
+                    move_wasp(wasp, wasp)
+
         #actions
+
+        # checks if bee has landed on wasp or wasp hive and removes bee from game
+        for wasphive in map.wasphives:
+            for wasp in wasphive.wasps:
+                for beehive in map.beehives:
+                    if not ((wasp.row == beehive.row) and (wasp.col == beehive.col)): # checks that wasp is not on a bee hive
+                        for bee in beehive.bees[:]: # loop through a copy to prevent skipping objects in the list after removing objects
+                            if ((bee.row == wasp.row) and (bee.col == wasp.col)) or ((bee.row == wasphive._row) and (bee.col == wasphive._col)):
+                                beehive.bees.remove(bee)
+
+        # checks if honey bee has landed on wasp or wasp hive and removes honeybee from game
+        for wasphive in map.wasphives:
+            for wasp in wasphive.wasps:
+                for honeybeehive in map.honeybeehives:
+                    if not ((wasp.row == honeybeehive.row) and (wasp.col == honeybeehive.col)): # checks that wasp is not on a honey bee hive
+                        for honeybee in honeybeehive.honeybees[:]: # loop through a copy to prevent skipping objects in the list after removing objects
+                            if ((honeybee.row == wasp.row) and (honeybee.col == wasp.col)) or ((honeybee.row == wasphive._row) and (honeybee.col == wasphive._col)):
+                                honeybeehive.honeybees.remove(honeybee)
+        
+        # checks if desert bee has landed on wasp or wasp hive and removes bee from game
+        for wasphive in map.wasphives:
+            for wasp in wasphive.wasps:
+                for desertbeehive in map.desertbeehives:
+                    if not ((wasp.row == desertbeehive.row) and (wasp.col == desertbeehive.col)): # checks that wasp is not on a desert bee hive
+                        for desertbee in desertbeehive.desertbees[:]: # loop through a copy to prevent skipping objects in the list after removing objects
+                            if ((desertbee.row == wasp.row) and (desertbee.col == wasp.col)) or ((desertbee.row == wasphive._row) and (desertbee.col == wasphive._col)):
+                                desertbeehive.desertbees.remove(desertbee)
+                                
+        # stores coordinates of all bees
         bee_locations = []
         for beehive in map.beehives:
                 for bee in beehive.bees:
                     bee_locations.append((bee.row, bee.col))
+        
+        # stores coordinates of all honey bees
+        honeybee_locations = []
+        for honeybeehive in map.honeybeehives:
+                for honeybee in honeybeehive.honeybees:
+                    honeybee_locations.append((honeybee.row, honeybee.col))
+        
+        # stores coordinates of all desert bees
+        desertbee_locations = []
+        for desertbeehive in map.desertbeehives:
+                for desertbee in desertbeehive.desertbees:
+                    desertbee_locations.append((desertbee.row, desertbee.col))
+        
+        # stores all loctions in one list
+        all_bee_locations = bee_locations + honeybee_locations + desertbee_locations
 
-        # Dictionary to store counts of each location 
+        # dictionary to store count of all bees at each location that any bee occupy
         location_count_dict = {}
 
-        # Count occurrences of each element
-        for location in bee_locations:
+        # counts the amount of bees at each location
+        for location in all_bee_locations:
             if location in location_count_dict:
-                location_count_dict[location] += 1
-            else:
-                location_count_dict[location] = 1
+                location_count_dict[location] += 1 # increment the count
+        else:
+            location_count_dict[location] = 1 # start new counter
 
-        # Filter out the repeated elements
+        # seperate locations with one bee from locations with mulitple bees
         repeated_locations = {key: value for key, value in location_count_dict.items() if value > 1}
         non_repeated_locations = [key for key, value in location_count_dict.items() if value == 1]
 
         for flower in map.flowers:
+            # checks if flower has mulitple bees on it
             for location, count in repeated_locations.items(): 
-                if (flower._row == location[0]) and (flower._col == location[1]) and (len(flower.granules) >= count):
+                # checks if flower has enough granules for the amount of bees on it and if so distributes pollen to all of the bees
+                if (flower._row == location[0]) and (flower._col == location[1]) and (len(flower.granules) >= count): 
                         for beehive in map.beehives:
                             for bee in beehive.bees:
                                 if (bee.row == location[0]) and (bee.col == location[1]) and (bee.pollen == None):
                                     bee.pollen = flower.granules.pop()
+                        for honeybeehive in map.honeybeehives:
+                            for honeybee in honeybeehive.honeybees:
+                                if (honeybee.row == location[0]) and (honeybee.col == location[1]) and (honeybee.pollen == None):
+                                    honeybee.pollen = flower.granules.pop()
+                        for desertbeehive in map.desertbeehives:
+                            for desertbee in desertbeehive.bees:
+                                if (desertbee.row == location[0]) and (desertbee.col == location[1]) and (desertbee.pollen == None):
+                                    desertbee.pollen = flower.granules.pop()
             
+            # checks if flower has a single bee on it
             for location in non_repeated_locations:
+                # checks if flower has at least one granule and and if so distributes pollen to the bees
                 if (flower._row == location[0]) and (flower._col == location[1]) and flower.granules: 
                     for beehive in map.beehives:
                         for bee in beehive.bees:
                             if (bee.row == location[0]) and (bee.col == location[1]) and (bee.pollen == None):
                                 bee.pollen =  flower.granules.pop()
+                for honeybeehive in map.honeybeehives:
+                            for honeybee in honeybeehive.honeybees:
+                                if (honeybee.row == location[0]) and (honeybee.col == location[1]) and (honeybee.pollen == None):
+                                    honeybee.pollen = flower.granules.pop()
+                for desertbeehive in map.desertbeehives:
+                            for desertbee in desertbeehive.bees:
+                                if (desertbee.row == location[0]) and (desertbee.col == location[1]) and (desertbee.pollen == None):
+                                    desertbee.pollen = flower.granules.pop()
         
+        # checks if a bee with pollen has landed on its home hive
         for beehive in map.beehives:
                 for bee in beehive.bees: 
                     if (bee.row == beehive._row) and (bee.col == beehive._col) and (bee.pollen != None):
                         beehive.pollen.append(bee.pollen)
                         bee.pollen = None 
-         
+        
+        # checks if a forager bee with pollen or a scout bee has landed on its home hive              
+        for honeybeehive in map.honeybeehives:
+                for honeybee in honeybeehive.bees: 
+                    if (bee.row == beehive._row) and (bee.col == beehive._col) and (bee.pollen != None):
+                        beehive.pollen.append(bee.pollen)
+                        bee.pollen = None
+
         print_map(map)
     
 def main():
@@ -306,7 +453,7 @@ def main():
             exit()
         
         m = Map(board_size)
-        m_arr = []
+        hive_cords = [] #to store all coordinates of hives while reading board in order to ensure no hives are place on the same coordinates 
         
         line_num = 1
 
@@ -325,7 +472,7 @@ def main():
 
             object_type = object_info[0]
         
-            if not (object_type in ['F', 'B']):
+            if not (object_type in ['F', 'B', 'D', 'H', 'W']):
                 stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
                 exit() 
             
@@ -359,7 +506,7 @@ def main():
                 stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
                 exit()  
 
-            if (y, x) in m_arr:
+            if (y, x) in hive_cords:
                 if object_type == "F":
                     stdio.writeln("ERROR: Cannot place flower at already occupied location (" + str(y) + ", " + str(x) +")")
                     exit()
@@ -396,8 +543,8 @@ def main():
                         
                         f.add_pollen(p)
 
-                m.add_flower(f)
-                m_arr.append((y, x))
+                m.add_flower(f) # adds newly created hive to map object
+                hive_cords.append((y, x)) # adds the newly created hive's coordinates to the hive coordinate list
                 
             elif object_type == 'B':
 
@@ -432,37 +579,146 @@ def main():
                     b = Bee(y, x, speed, perception)
                     bh.add_bee(b)
 
-                m.add_beehive(bh)
-                m_arr.append((y, x))
+                m.add_beehive(bh) # adds newly created hive to map object
+                hive_cords.append((y, x)) # adds the newly created hive's coordinates to the hive coordinate list
+
+            elif object_type == 'D':
+
+                dh = DesertBeeHive(y, x)
+                
+                try: line = stdio.readLine()
+                except EOFError:
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+
+                line_num += 1
+
+                db_info = line.split()
+
+                if len(db_info) != 2:
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+                
+                if not (db_info[0]).isdigit():
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+        
+                speed = int(db_info[0]) 
+
+                if not (db_info[1]).isdigit():
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+        
+                perception = int(db_info[1])
+                
+                for i in range(num_info):
+                    db = DesertBee(y, x, speed, perception)
+                    dh.add_desertbee(db)
+
+                m.add_desertbeehive(dh) # adds newly created hive to map object
+                hive_cords.append((y, x)) # adds the newly created hive's coordinates to the hive coordinate list
+            
+            elif object_type == 'H':
+
+                hh = HoneyBeeHive(y, x)
+                
+                try: line = stdio.readLine()
+                except EOFError:
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+
+                line_num += 1
+
+                hb_info = line.split()
+
+                if len(hb_info) != 2:
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+                
+                if not (hb_info[0]).isdigit():
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+        
+                speed = int(hb_info[0]) 
+
+                if not (hb_info[1]).isdigit():
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+        
+                perception = int(hb_info[1])
+                
+                for i in range(num_info):
+                    hb = HoneyBee(y, x, speed, perception)
+                    hh.add_honeybee(hb)
+
+                m.add_honeybeehive(hh) # adds newly created hive to map object
+                hive_cords.append((y, x)) # adds the newly created hive's coordinates to the hive coordinate list
+            
+            elif object_type == 'W':
+
+                wh = WaspHive(y, x)
+                
+                try: line = stdio.readLine()
+                except EOFError:
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+
+                line_num += 1
+
+                w_info = line.split()
+
+                if len(w_info) != 1:
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+                
+                if not (w_info[0]).isdigit():
+                    stdio.writeln("ERROR: Invalid object setup on line " + str(line_num))
+                    exit()
+        
+                speed = int(w_info[0]) 
+                
+                for i in range(num_info):
+                    w = Wasp(y, x, speed)
+                    wh.add_wasp(w)
+
+                m.add_wasphive(wh) # adds newly created hive to map object
+                hive_cords.append((y, x)) # adds the newly created hive's coordinates to the hive coordinate list
 
         print_map(m)
-            
+        
         simulation(m, iterations)
 
-        #calculate result
         stdio.writeln("Answer:")
 
         all_pollen_collected = []
-
+        # collect all pollen from all hives
         for beehive in m.beehives:
             all_pollen_collected.extend(beehive.pollen)
-        
+        for honeybeehive in m.honeybeehives:
+            all_pollen_collected.extend(honeybeehive.pollen)
+        for desertbeehive in m.desertbeehives:
+            all_pollen_collected.extend(desertbeehive.pollen)
+        # calculates result of game+
         if all_pollen_collected:
             if pollen_action == "max":
                 result = max(all_pollen_collected)
-                stdio.writeln(result)
+                stdio.write(result)
             elif pollen_action == "min":
                 result = min(all_pollen_collected)
-                stdio.writeln(result)
+                stdio.write(result)
             if pollen_action == "sum":
                 result = sum(all_pollen_collected)
-                stdio.writeln(result)
+                stdio.write(result)
             elif pollen_action == "sort":
                 all_pollen_collected.sort()
-                for pollen in all_pollen_collected:
-                    stdio.writeln(pollen)
+                # Print each pollen with a newline underneith except the last one
+                for i, pollen in enumerate(all_pollen_collected):
+                    if i < len(all_pollen_collected) - 1:
+                        stdio.writeln(pollen)
+                    else:
+                        stdio.write(pollen)  
         else:
-            stdio.writeln("No pollen collected")
+            stdio.write("No pollen collected")
         
 
 if __name__ == "__main__": main()
