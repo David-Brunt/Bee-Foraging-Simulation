@@ -864,7 +864,7 @@ def simulation(map, iterations):
                                     honeybee.dest_col = location[1]
 
                     for desertbeehive in map.desertbeehives:
-                        for desertbee in desertbeehive.bees:
+                        for desertbee in desertbeehive.desertbees:
                             if (desertbee.row == location[0]) and (desertbee.col == location[1]) and (desertbee.pollen == None) and (flower.granules):
                                 desertbee.pollen = flower.granules.pop()
                                 desertbee.dest_row = desertbeehive._row
