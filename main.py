@@ -300,7 +300,7 @@ def add_bee_path(bee_row, bee_col, finish_row, finish_col, current_path):
     y_step = 1 if finish_col > bee_col else -1 if finish_col < bee_col else 0
     
     # Continue moving until we reach the destination (p, q)
-    while (bee_row, bee_col) != (p, q):
+    while (bee_row, bee_col) != (finish_row, finish_col):
         # Update current position
         if bee_row != finish_row:
             bee_row += x_step
@@ -706,8 +706,8 @@ def simulation(map, iterations):
                         desertbee.dest_col = destination_flower._col
                         move_desertbee(desertbee, desertbeehive, map)
                     else:
-                        bee.dest_row = None
-                        bee.dest_col = None
+                        desertbee.dest_row = None
+                        desertbee.dest_col = None
                         move_desertbee(desertbee, desertbeehive, map)
 
         #actions
