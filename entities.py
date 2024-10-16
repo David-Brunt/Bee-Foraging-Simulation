@@ -35,7 +35,8 @@ class DesertBee:
         self.dest_col = None
         self.pollen = None 
         self.path = [(hive_col, hive_row)]
-        self.current_position_path = [(hive_col, hive_row)]
+        self.current_path = [(hive_col, hive_row)]
+        self.path_position = 0
         self.following_path = False
 
 class Wasp:

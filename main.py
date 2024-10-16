@@ -176,7 +176,6 @@ def move_bee(bee, map):
         bee.row = new_row
         bee.col = new_col
 
-"""
 def move_desertbee(desertbee, desertbeehive, map):
     map_size = map._size
     c = desertbee._compass
@@ -188,41 +187,53 @@ def move_desertbee(desertbee, desertbeehive, map):
     direction = t.get_direction_in_degrees()
     
     if (desertbee.dest_row == None): 
-        if direction == 0.0:
-            col += magnitude
-        elif direction == 45.0:
-            row += magnitude
-            col += magnitude
-        elif direction == 90.0:
-            row += magnitude
-        elif direction == 135.0:
-            row += magnitude
-            col -= magnitude
-        elif direction == 180.0:
-            col -= magnitude
-        elif direction == 225.0:
-            row -= magnitude
-            col -= magnitude
-        elif direction == 270.0:
-            row -= magnitude
-        elif direction == 315.0:
-            row -= magnitude
-            col += magnitude
+        if desertbee.following_path == False:
+            if direction == 0.0:
+                col += magnitude
+            elif direction == 45.0:
+                row += magnitude
+                col += magnitude
+            elif direction == 90.0:
+                row += magnitude
+            elif direction == 135.0:
+                row += magnitude
+                col -= magnitude
+            elif direction == 180.0:
+                col -= magnitude
+            elif direction == 225.0:
+                row -= magnitude
+                col -= magnitude
+            elif direction == 270.0:
+                row -= magnitude
+            elif direction == 315.0:
+                row -= magnitude
+                col += magnitude
 
-        if row > map_size-1:
-            row = map_size-1
-        elif row < 0:
-            row = 0
+            if row > map_size-1:
+                row = map_size-1
+            elif row < 0:
+                row = 0
 
-        if col > map_size-1:
-            col = map_size-1
-        elif col < 0:
-            col = 0
-
-        desertbee.row = row 
-        desertbee.col = col 
-
-    else:
+            if col > map_size-1:
+                col = map_size-1
+            elif col < 0:
+                col = 0
+        
+            add_bee_path(desertbee.row, desertbee.col, row, col, desertbee.current_path)
+            desertbee.row = row 
+            desertbee.col = col 
+        else:
+            if desertbee.path_postion + magnitude < len(desertbee.path):
+                row = (desertbee.path[desertbee.path_postion + magnitude])[0]
+                col = (desertbee.path[desertbee.path_postion + magnitude])[1]
+                add_bee_path(desertbee.row, desertbee.col, row, col, desertbee.current_path)
+                desertbee.row = row 
+                desertbee.col = col
+            else:
+                desertbee.dest_row = (desertbee.path[len(desertbee.path)-1])[0]
+                desertbee.dest_col = (desertbee.path[len(desertbee.path)-1])[1]
+    
+    if desertbee.dest_row != None:
         # Calculate the row and column differences
         dest_row = desertbee.dest_row
         dest_col = desertbee.dest_col
@@ -281,7 +292,25 @@ def move_desertbee(desertbee, desertbeehive, map):
 
         desertbee.row = new_row
         desertbee.col = new_col
-        """
+
+# stores all points the bee passes through
+def add_bee_path(bee_row, bee_col, finish_row, finish_col, current_path):
+    # Determine whether we move positively (1) or negatively (-1) along each axis, or stay (0)
+    x_step = 1 if finish_row > bee_row else -1 if finish_row < bee_row else 0
+    y_step = 1 if finish_col > bee_col else -1 if finish_col < bee_col else 0
+    
+    # Continue moving until we reach the destination (p, q)
+    while (bee_row, bee_col) != (p, q):
+        # Update current position
+        if bee_row != finish_row:
+            bee_row += x_step
+        if bee_col != finish_col:
+            bee_col += y_step
+        
+        # Append the new position to the path
+        current_path.append((bee_row, bee_col))
+    
+    return current_path
     
 def move_scout(honeybee, home_hive, map):
     map_size = map._size
@@ -655,7 +684,6 @@ def simulation(map, iterations):
                         else: #else move randomly
                             move_scout(bee, honeybeehive, map)
 
-        """
         # desert bee movement
         for desertbeehive in map.desertbeehives:
             for desertbee in desertbeehive.desertbees:
@@ -681,7 +709,6 @@ def simulation(map, iterations):
                         bee.dest_row = None
                         bee.dest_col = None
                         move_desertbee(desertbee, desertbeehive, map)
-        """
 
         #actions
 
@@ -792,6 +819,7 @@ def simulation(map, iterations):
                                     desertbee.pollen = flower.granules.pop() # distributes pollen
                                     desertbee.dest_row = desertbeehive._row
                                     desertbee.dest_col = desertbeehive._col
+                                    desertbee.path = desertbee.current_path 
                     
                     # if bees fight, scouts still store location and scouts continue searching
                     else: 
@@ -841,6 +869,7 @@ def simulation(map, iterations):
                                 desertbee.pollen = flower.granules.pop()
                                 desertbee.dest_row = desertbeehive._row
                                 desertbee.dest_col = desertbeehive._col
+                                desertbee.path = desertbee.current_path
         
         # checks if a bee with pollen has landed on its home hive
         for beehive in map.beehives:
@@ -921,16 +950,22 @@ def simulation(map, iterations):
                                     honeybee.dest_row = closest_scouted_flower[1]
 
         # checks if a desert bee with pollen has landed on its home hive
-        for deserthive in map.desertbeehives:
+        for desertbeehive in map.desertbeehives:
             for desertbee in desertbeehive.desertbees: 
-                if (desertbee.row == desertbeehive._row) and (desertbee.col == beehive._col):
+                if (desertbee.row == desertbeehive._row) and (desertbee.col == desertbeehive._col):
                     if desertbee.pollen != None:
                         desertbeehive.pollen.append(desertbee.pollen)
                         desertbee.pollen = None 
                         desertbee.following_path = True
+                        desertbee.dest_row = None
+                        desertbee.dest_col = None
+                        desertbee.path_position = 0
                     if (desertbee.following_path) and (desertbee.pollen == None):
                         desertbee.path = [(desertbeehive._row, desertbeehive._col)]
                         desertbee.following_path = False
+                        desertbee.dest_row = None
+                        desertbee.dest_col = None
+                        desertbee.path_position = 0
 
         print_map(map)
     
